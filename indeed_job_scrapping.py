@@ -8,7 +8,6 @@ from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.chrome.options import Options
 from webdriver_manager.chrome import ChromeDriverManager
 
-# Logging for professional tracking
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
 class IndeedScraperPro:
@@ -17,7 +16,7 @@ class IndeedScraperPro:
             "host": "localhost",
             "user": "root",
             "password": "Manoj@6323",
-            "database": "indeeddb", # Aapne jo naya db name bataya
+            "database": "indeeddb",
             "charset": "utf8mb4"
         }
         self.setup_driver()
@@ -25,15 +24,12 @@ class IndeedScraperPro:
     def setup_driver(self):
         options = Options()
         options.add_argument("--disable-blink-features=AutomationControlled")
-        # options.add_argument('--headless') # Screen hide karne ke liye
         self.driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=options)
 
     def save_to_db(self, data):
         try:
             db = pymysql.connect(**self.db_config)
             cur = db.cursor()
-            
-            # Updated Query with new columns
             query = """
             INSERT IGNORE INTO jobs_list(title, company, location, salary, job_type, posted_date, link)
             VALUES(%s, %s, %s, %s, %s, %s, %s)
@@ -52,7 +48,6 @@ class IndeedScraperPro:
             self.driver.get(url)
             time.sleep(random.uniform(4, 7))
             
-            # Scroll for dynamic content
             self.driver.execute_script("window.scrollTo(0, 700);")
             
             soup = BeautifulSoup(self.driver.page_source, 'html.parser')
@@ -60,23 +55,13 @@ class IndeedScraperPro:
 
             for card in cards:
                 try:
-                    # Basic Info
                     title = card.select_one("h2.jobTitle span").text.strip()
                     company = card.select_one('span[data-testid="company-name"]').text.strip()
                     location = card.select_one('div[data-testid="text-location"]').text.strip()
-                    
-                    # --- NEW COLUMNS LOGIC ---
-                    
-                    # Salary & Job Type (Indeed stores these in attributes or metadata)
                     salary_tag = card.select_one('div[data-testid="attribute_snippet_testid"]')
                     salary = salary_tag.text.strip() if salary_tag else "Not Disclosed"
-
-                    # Extraction for Job Type (Full-time/Part-time)
-                    # Often found in the same metadata section
                     meta_tags = card.select('div.metadata.css-5zy3db.eu481jn0')
                     j_type = meta_tags[1].text.strip() if len(meta_tags) > 1 else "N/A"
-
-                    # Posted Date
                     date_tag = card.select_one('span.date') or card.select_one('span[class*="myJobsState"]')
                     p_date = date_tag.text.strip() if date_tag else "Just Posted"
 
